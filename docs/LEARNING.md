@@ -87,3 +87,28 @@ Nappaa vain ne virheet, joista osaat toipua. Muut saavat kaataa ohjelman, jotta 
 
 ### Päivän tärkein opetus
 Aikakatkaisu muuttaa hiljaisuuden virheeksi, josta voi toipua.
+
+## 2026-12-16: Exponential backoff ja error-viestit
+
+### Mitä tehtiin
+- Uudelleenyrityksen odotus kasvaa 1 s → 2 s → 4 s → … → 30 s ja nollautuu, kun ticker saapuu.
+- Coinbasen `error`-viestit tulostetaan (`Message` + `Reason`).
+
+### Mitä opittiin
+- Muuttuja, jonka pitää säilyä kierrosten välillä, esitellään silmukan ulkopuolella. Sisällä se luodaan joka kierros uudestaan.
+- `Math.Min(a, b)` toimii kattona: arvo kasvaa, mutta ei yli rajan.
+- `Task.Delay(int)` tulkitsee luvun millisekunneiksi. Yksikkö kannattaa kirjoittaa nimeen (`waiterMs`).
+- `=` asettaa, `==` vertaa.
+- String interpolation: `$"teksti {muuttuja}"` (vrt. TS:n `` `${x}` ``).
+- `JsonSerializer` yhdistää kentät nimen perusteella, ei järjestyksen. Nullable-kenttä (`string?`) saa puuttua JSONista.
+- Coinbase lähettää yhden virheen per tilattu kanava.
+- "Yhteys toimii" -merkiksi ei kelpaa mikä tahansa viesti. Virheviestikin on kokonainen viesti.
+
+### Virheet, joita tein
+- Laitoin tuplauksen vastaanottosilmukkaan, jolloin se ei koskaan ajautunut epäonnistumisen jälkeen.
+- Nollaus oli paikassa, jonka jokainen viesti ohitti, joten virheviesti nollasi backoffin.
+- Luulin, että rivien järjestys korjaisi nollauksen. Ratkaisevaa oli, minkä `if`in sisällä rivi on.
+- Ajattelin, että `message` ja `reason` lisätään subscribeen. Ne kuuluvat recordiin, koska ne tulevat Coinbaselta.
+
+### Päivän tärkein opetus
+Koodirivin paikka ratkaisee, **milloin** ja **kenelle** se ajetaan. Kysy aina: mikä tilanne vie suorituksen tälle riville?

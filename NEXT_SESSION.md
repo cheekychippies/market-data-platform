@@ -1,19 +1,18 @@
 # Seuraava sessio: tästä jatketaan
 
-Päivitetty: 2026-12-15
+Päivitetty: 2026-12-16
 
 ## Missä ollaan
-README:n kohta **"Reconnect on dropped connection"** on valmis:
-- Ulompi silmukka luo jokaiselle yritykselle uuden `ClientWebSocket`in, `try/catch` on silmukan sisällä ja `Task.Delay(1000)` ennen uutta yritystä.
-- `catch (WebSocketException)` = verkkovirhe, `catch (OperationCanceledException)` = aikakatkaisu.
-- Jokaisella `ReceiveAsync`illa on oma `CancellationTokenSource` + `CancelAfter(5 s)`.
-- Tilattu `heartbeat`-kanava, joten hiljainen markkina ei laukaise aikakatkaisua.
+Uudelleenyhdistäminen on viimeistelty:
+- **Exponential backoff:** `waiterMs` asuu ulomman silmukan ulkopuolella, tuplautuu `Task.Delay`n jälkeen (`Math.Min(waiterMs * 2, 30000)`) ja nollautuu 1000:een ticker-lohkossa.
+- **Error-viestit:** `Ticker`-recordissa on `string? Message` ja `string? Reason`, ja `type == "error"` tulostetaan.
 
 ## Testattu käsin
-- Väärä URL: `Unable to connect…` kerran sekunnissa. ✅
-- Wifi pois kesken ajon: `Aikakatkaisu` noin 5 s:n kuluttua, sitten uudet yhteysyritykset. ✅
-- Wifi takaisin: yhteys palautuu ja hinnat jatkuvat itsestään. ✅
+- Väärä tuote (`BTC-USDx`): kaksi virheriviä per yhteys (yksi per kanava), aikakatkaisu, odotus 1000 → 2000 → 4000. ✅
+- Wifi pois ja takaisin: odotus nollautuu 1000:een, kun hinnat palaavat. ✅
 
 ## Seuraavan session tehtävä (~1 h)
-1. **Exponential backoff:** odotus kasvaa 1 s → 2 s → 4 s → … (yläraja, esim. 30 s) ja palautuu 1 sekuntiin, kun yhteys onnistuu. Mieti ensin: missä muuttuja asuu (silmukan sisällä vai ulkona?) ja missä kohdassa se nollataan.
-2. **`error`-viestien tulostus:** Coinbasen `{"type":"error","message":...}` katoaa nyt hiljaa tyyppisuodattimeen. Tulosta ne aina.
+**1 minuutin kynttilä muistissa** (valmistelua README:n kohdalle "Store candles in PostgreSQL", ei vielä tietokantaa):
+- Kerää tickereistä open, high, low ja close yhdelle minuutille.
+- Kun minuutti vaihtuu, tulosta valmis kynttilä ja aloita uusi.
+- Mieti ensin: mistä aika otetaan (oma kello vai Coinbasen `time`-kenttä) ja miten tunnistat minuutin vaihtumisen?

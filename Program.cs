@@ -12,6 +12,8 @@ var options = new JsonSerializerOptions
     NumberHandling = JsonNumberHandling.AllowReadingFromString
 };
 
+var waiterMs = 1000;
+
 while (true)
 {
     try
@@ -53,13 +55,18 @@ while (true)
                     {
                         var erotus = ticker.Price - previousPrice;
                         Console.WriteLine($"{ticker.ProductId} {ticker.Price}({erotus:+0.00;-0.00})");
-
                     }
                     // Console.WriteLine(ticker);
                     previousPrice = ticker.Price;
+                    waiterMs = 1000;
+                }
+                if (ticker?.Type == "error")
+                {
+                    Console.WriteLine($"{ticker.Message} {ticker.Reason}");
                 }
 
                 sb.Clear();
+
             }
             // Console.WriteLine(text);
             //Console.WriteLine($"--- tavuja: {result.Count}, viesti loppui: {result.EndOfMessage}");
@@ -73,9 +80,11 @@ while (true)
     {
         Console.WriteLine("Aikakatkaisu: ei viestejä 5 sekuntiin");
     }
-    await Task.Delay(1000);
+    Console.WriteLine($"yritetään uudelleen {waiterMs} Jälkeen");
+    await Task.Delay(waiterMs);
+    waiterMs = Math.Min(waiterMs * 2, 30000);
 }
 
 
 
-record Ticker(string Type, string ProductId, decimal Price, long Sequence);
+record Ticker(string Type, string ProductId, decimal Price, long Sequence, string? Message, string? Reason);
