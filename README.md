@@ -32,7 +32,7 @@ BTC-USD 80703.88 (-0.31)
 - [x] Reassemble messages split across multiple receives
 - [x] Parse JSON into a typed `Ticker` record (`decimal` prices)
 - [x] Filter message types and track price change between trades
-- [ ] Reconnect on dropped connection
+- [x] Reconnect on dropped connection
 - [ ] Store candles in PostgreSQL
 - [ ] REST API with ASP.NET Core
 - [ ] React/TypeScript dashboard with real-time updates

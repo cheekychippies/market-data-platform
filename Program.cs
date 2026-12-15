@@ -3,58 +3,79 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using var ws = new ClientWebSocket();
-await ws.ConnectAsync(new Uri("wss://ws-feed.exchange.coinbase.com"), CancellationToken.None);
-Console.WriteLine("Yhdistetty");
-
-var subscribe = """
-{"type":"subscribe","product_ids":["BTC-USD"],"channels":["ticker"]}
-""";
-
-var bytes = Encoding.UTF8.GetBytes(subscribe);
-await ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
-
 
 
 var buffer = new byte[4096];
-var sb = new StringBuilder();
-decimal? previousPrice = null;
-
-while (ws.State == WebSocketState.Open)
+var options = new JsonSerializerOptions
 {
-    var result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
-    var text = Encoding.UTF8.GetString(buffer, 0, result.Count);
-    sb.Append(text);
+    PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+    NumberHandling = JsonNumberHandling.AllowReadingFromString
+};
 
-    var options = new JsonSerializerOptions
+while (true)
+{
+    try
     {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        NumberHandling = JsonNumberHandling.AllowReadingFromString
-    };
+        using var ws = new ClientWebSocket();
+        await ws.ConnectAsync(new Uri("wss://ws-feed.exchange.coinbase.com"), CancellationToken.None);
 
-    if (result.EndOfMessage)
-    {
-        var comp = sb.ToString();
-        var ticker = JsonSerializer.Deserialize<Ticker>(comp, options);
+        Console.WriteLine("Yhdistetty");
+
+        var subscribe = """
+        { "type":"subscribe","product_ids":["BTC-USD"],"channels":["ticker","heartbeat"]}
+        """;
 
 
-        if (ticker?.Type == "ticker")
+    var bytes = Encoding.UTF8.GetBytes(subscribe);
+        await ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+        var sb = new StringBuilder();
+        decimal? previousPrice = null;
+
+        while (ws.State == WebSocketState.Open)
         {
+            using var cts = new CancellationTokenSource();
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
 
-            if (previousPrice != null)
+            var result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
+            var text = Encoding.UTF8.GetString(buffer, 0, result.Count);
+            sb.Append(text);
+
+            if (result.EndOfMessage)
             {
-                var erotus = ticker.Price - previousPrice;
-                Console.WriteLine($"{ticker.ProductId} {ticker.Price}({erotus:+0.00;-0.00})");
+                var comp = sb.ToString();
+                var ticker = JsonSerializer.Deserialize<Ticker>(comp, options);
 
+
+                if (ticker?.Type == "ticker")
+                {
+
+                    if (previousPrice != null)
+                    {
+                        var erotus = ticker.Price - previousPrice;
+                        Console.WriteLine($"{ticker.ProductId} {ticker.Price}({erotus:+0.00;-0.00})");
+
+                    }
+                    // Console.WriteLine(ticker);
+                    previousPrice = ticker.Price;
+                }
+
+                sb.Clear();
             }
-            // Console.WriteLine(ticker);
-            previousPrice = ticker.Price;
+            // Console.WriteLine(text);
+            //Console.WriteLine($"--- tavuja: {result.Count}, viesti loppui: {result.EndOfMessage}");
         }
-
-        sb.Clear();
     }
-    //Console.WriteLine(text);
-    //Console.WriteLine($"--- tavuja: {result.Count}, viesti loppui: {result.EndOfMessage}");
+    catch (WebSocketException ex)
+    {
+        Console.WriteLine(ex.Message);
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine("Aikakatkaisu: ei viestejä 5 sekuntiin");
+    }
+    await Task.Delay(1000);
 }
+
+
 
 record Ticker(string Type, string ProductId, decimal Price, long Sequence);

@@ -35,3 +35,55 @@
 
 ### Päivän tärkein opetus
 Hiljaa väärä data on vaarallisempaa kuin kaatuminen. Tämä toistui kolmesti: katkenneet viestit, täsmäämättömät kentät ja `subscriptions`-viesti.
+
+## 2026-12-14: Uudelleenyhdistäminen ja poikkeusten käsittely
+
+### Mitä tehtiin
+- Kaksi sisäkkäistä silmukkaa: ulompi luo jokaiselle yritykselle uuden yhteyden, sisempi lukee viestejä.
+- `try/catch (WebSocketException)` ulomman silmukan sisällä ja `Task.Delay(1000)` ennen uutta yritystä.
+
+### Silmukat ja muuttujat
+- Poikkeus hyppää ulos silmukasta `catch`iin, eikä sieltä palata takaisin. Siksi `try` on silmukan sisällä.
+- Sääntö: muisti, joka kuuluu yhdelle yhteydelle, kuuluu silmukan sisään (`sb`, `previousPrice`). Työkalut, jotka eivät kanna tietoa yhteydestä toiseen, luodaan kerran ulkopuolella (`buffer`, `options`).
+- Tarkennus 4.11. merkintään: "viestien välillä säilyvä tila" on sisemmän silmukan ulkopuolella, mutta ulomman sisällä.
+- Jos `previousPrice` säilyisi katkoksen yli, hintamuutoksen vertailukohta olisi väärä.
+- `ReceiveAsync` kirjoittaa bufferiin vain `result.Count` tavua, ja loppuun jää edellisen viestin jäämiä. Siksi luetaan vain `0..Count`.
+
+### WebSocket
+- `ClientWebSocket` on kertakäyttöinen kuten JS:n `WebSocket`. Suljettua oliota ei voi yhdistää uudelleen.
+- Uudelleenyrityksen viive suojaa sekä omaa konetta että palvelinta. Jos kaikki yrittävät heti, palvelin voi kaatua uudestaan (thundering herd).
+- Hiljaa katkennut yhteys ei aiheuta poikkeusta, koska odottaminen ei ole virhe. Ratkaisuna heartbeat-viestit ja aikakatkaisu.
+
+### Poikkeukset
+- Nappaa vain poikkeukset, joista tiedät, miten toipua. Verkkovirheestä toivutaan yrittämällä uudelleen, bugi korjataan.
+- `InvalidOperationException` = metodia kutsuttiin väärällä hetkellä (vrt. Javan `IllegalStateException`). Se on bugi, ei verkkovirhe.
+- Väärän poikkeuksen nappaaminen naamioi bugin verkkovirheeksi.
+- Poikkeuksen tyypin selvitys: dokumentaation Exceptions-osio, editori tai kokeilu `ex.GetType().Name`:lla. `catch (Exception)` on vain tutkimustyökalu.
+
+### Virheet, joita tein
+- Arvasin, että `try` kuuluu silmukan ulkopuolelle.
+- Valitsin dokumentaatiosta ensin `InvalidOperationException`in.
+- Luulin, että wifin katkaisu tulostaisi virheen. Todellisuudessa `ReceiveAsync` jäi odottamaan.
+
+### Päivän tärkein opetus
+Nappaa vain ne virheet, joista osaat toipua. Muut saavat kaataa ohjelman, jotta bugi tulee näkyviin.
+
+## 2026-12-15: Aikakatkaisu ja heartbeat
+
+### Mitä tehtiin
+- `CancellationTokenSource` + `CancelAfter(5 s)` jokaiselle `ReceiveAsync`-kutsulle ja oma `catch (OperationCanceledException)`.
+- Tilattiin `heartbeat`-kanava `ticker`in rinnalle.
+
+### Mitä opittiin
+- `CancellationTokenSource` on katkaisija, `CancellationToken` johto, jota metodi kuuntelee. `CancellationToken.None` = ei voi koskaan peruuttaa.
+- Peruutettu metodi heittää `OperationCanceledException`in. Aikakatkaisusta voi toipua uudella yhteydellä, joten se napataan.
+- Katkaisijan paikka ratkaisee, mitä mitataan: sisemmässä silmukassa aikaa edellisestä viestistä, ulommassa yhteyden kestoa.
+- Aikakatkaisu tarvitsee heartbeatin: ilman sitä hiljaista markkinaa ei erota kuolleesta yhteydestä. Heartbeatin sisällöllä ei ole väliä, riittää että se saapuu ajoissa.
+- Puuttuva JSON-kenttä saa hiljaa oletusarvon (`Price` = 0), ja tyypin tarkistus estää sen päätymisen tulosteeseen.
+
+### Virheet, joita tein
+- Kirjoitin JSON-listan väärin kahdesti (`["a"]["b"]` ja `["a"],["b"]`). Oikein on yksi lista: `["a","b"]`.
+- Coinbasen `Malformed JSON` -virhe katosi hiljaa tyyppisuodattimeen. Löytyi vasta raakatulosteella.
+
+### Päivän tärkein opetus
+Aikakatkaisu muuttaa hiljaisuuden virheeksi, josta voi toipua.
