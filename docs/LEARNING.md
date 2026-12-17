@@ -112,3 +112,28 @@ Aikakatkaisu muuttaa hiljaisuuden virheeksi, josta voi toipua.
 
 ### Päivän tärkein opetus
 Koodirivin paikka ratkaisee, **milloin** ja **kenelle** se ajetaan. Kysy aina: mikä tilanne vie suorituksen tälle riville?
+
+## 2026-12-17: 1 minuutin kynttilä muistissa
+
+### Mitä tehtiin
+- `Ticker`-recordiin lisättiin `DateTimeOffset Time`.
+- Kaupan aika pyöristetään minuuttiin nollaamalla sekunnit.
+- Open, High, Low ja Close kerätään minuutilta, ja valmis kynttilä tulostetaan minuutin vaihtuessa.
+
+### Mitä opittiin
+- Aika otetaan Coinbasen `time`-kentästä. Oma kello ja verkkoviive voivat viedä kaupan väärään kynttilään, jolloin edellisen kynttilän Close ja seuraavan Open (ja mahdollisesti High tai Low) ovat väärin.
+- Vertailuun käytetään kokonaista aikaa, ei pelkkää `.Minute`-lukua, koska muuten 02:04 ja 03:04 menisivät sekaisin.
+- Minuutin vaihtuminen huomataan seuraavasta kaupasta, joten ajastinta ei tarvita.
+- Aaltosulkeet ovat kuin yksisuuntainen ikkuna: sisemmästä lohkosta näkee ulompaan, mutta ulommasta ei näe sisempään.
+- Kääntäjä tarkistaa sulkeiden määrän, ei niiden paikkaa.
+
+### Virheet, joita tein
+- `=` vs `==` uudestaan.
+- `tradeMinute` oli `previousPrice`-lohkon sisällä, joten ensimmäinen kauppa olisi jäänyt pois.
+- Close jäi päivittämättä saman minuutin aikana.
+- `sb.Clear()` päätyi ticker-lohkon sisään. Muut viestit liimautuivat yhteen, ja JSON-luku kaatui.
+- Tulostin kynttilän päivityksen jälkeen, joten näin juuri aloitetun kynttilän, jonka kaikki hinnat olivat samoja.
+
+### Päivän tärkeimmät opit
+- Kuvaile säännöt omin sanoin ennen kuin kirjoitat koodia.
+- Tulostus pitää tehdä ennen kuin pyyhkii vanhan, vähän niin kuin ysärillä kasetin päälle nauhoittaessa.

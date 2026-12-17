@@ -14,6 +14,12 @@ var options = new JsonSerializerOptions
 
 var waiterMs = 1000;
 
+DateTimeOffset? candleMin = null;
+decimal open = 0;
+decimal high = 0;
+decimal low = 0;
+decimal close = 0;
+
 while (true)
 {
     try
@@ -50,28 +56,75 @@ while (true)
 
                 if (ticker?.Type == "ticker")
                 {
+                    var tradeMinute = new DateTimeOffset(
+                    ticker.Time.Year,
+                    ticker.Time.Month,
+                    ticker.Time.Day,
+                    ticker.Time.Hour,
+                    ticker.Time.Minute,
+                    0,
+                    ticker.Time.Offset);
+
+
+                    if (candleMin == null)
+                    {
+                        candleMin = tradeMinute;
+                        open = ticker.Price;
+                        high = ticker.Price;
+                        low = ticker.Price;
+                        close = ticker.Price;
+
+                    }
+                    else if (tradeMinute > candleMin)
+                    {
+                        Console.WriteLine($"{candleMin} {open} {high} {low} {close} ");
+                        candleMin = tradeMinute;
+                        open = ticker.Price;
+                        high = ticker.Price;
+                        low = ticker.Price;
+                        close = ticker.Price;
+
+                    }
+                    else
+                    {
+                        if (ticker.Price > high)
+                        {
+                            high = ticker.Price;
+                        };
+                        if (ticker.Price < low)
+                        {
+                            low = ticker.Price;
+                        };
+                        close = ticker.Price;
+                    }
+                    // Console.WriteLine(ticker);
+
 
                     if (previousPrice != null)
                     {
                         var erotus = ticker.Price - previousPrice;
                         Console.WriteLine($"{ticker.ProductId} {ticker.Price}({erotus:+0.00;-0.00})");
                     }
-                    // Console.WriteLine(ticker);
                     previousPrice = ticker.Price;
                     waiterMs = 1000;
                 }
+
                 if (ticker?.Type == "error")
                 {
                     Console.WriteLine($"{ticker.Message} {ticker.Reason}");
-                }
+                };
 
                 sb.Clear();
+
+
 
             }
             // Console.WriteLine(text);
             //Console.WriteLine($"--- tavuja: {result.Count}, viesti loppui: {result.EndOfMessage}");
         }
     }
+
+
     catch (WebSocketException ex)
     {
         Console.WriteLine(ex.Message);
@@ -87,4 +140,4 @@ while (true)
 
 
 
-record Ticker(string Type, string ProductId, decimal Price, long Sequence, string? Message, string? Reason);
+record Ticker(string Type, string ProductId, decimal Price, long Sequence, string? Message, string? Reason, DateTimeOffset Time);
