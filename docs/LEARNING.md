@@ -137,3 +137,29 @@ Koodirivin paikka ratkaisee, **milloin** ja **kenelle** se ajetaan. Kysy aina: m
 ### Päivän tärkeimmät opit
 - Kuvaile säännöt omin sanoin ennen kuin kirjoitat koodia.
 - Tulostus pitää tehdä ennen kuin pyyhkii vanhan, vähän niin kuin ysärillä kasetin päälle nauhoittaessa.
+
+## 2026-12-18: Candle-record ja vajaiden kynttilöiden hylkäys
+
+### Mitä tehtiin
+- Viisi erillistä kynttilämuuttujaa korvattiin `Candle`-recordilla ja yhdellä `Candle?`-muuttujalla.
+- Vajaat kynttilät hylätään: käynnistyksen ensimmäinen minuutti, yhteyskatkossa kesken jäänyt kynttilä ja katkon jälkeinen ensimmäinen minuutti.
+
+### Mitä opittiin
+- Record on muuttumaton (immutable). Kenttää ei voi muuttaa, vaan `with` tekee kopion, jossa muutos on. Tieto pysyy eheänä.
+- `with { High = x }`: sulkeiden sisään tulee pelkkä kentän nimi, ei `candle.High`.
+- Määrittely on lomakepohja (kenttien nimet), `new` täyttää lomakkeen oikeilla arvoilla.
+- "Ei kynttilää" ilmaistaan muuttujalla `Candle? candle = null`, ei recordin kentällä.
+- `var` päättelee tyypin alkuarvosta. Pelkästä `null`ista se ei pysty päättelemään, joten tyyppi kirjoitetaan itse. `var kissa = 0` toimii, koska `0` on `int`.
+- Yksi sääntö kattaa sekä käynnistyksen että yhteyskatkon: kun yhteys aukeaa, unohda kesken oleva kynttilä ja hylkää seuraava ensimmäinen.
+- Kyllä/ei-tiedolle `bool`-lappu, joka esitellään yhteyden alussa, jolloin se nollautuu joka yhteydellä.
+- Vajaa kynttilä on pahempi kuin puuttuva, koska kaaviosta ei näe virhettä. Vajaiden tallentaminen merkinnällä odottaa backfillia.
+
+### Virheet, joita tein
+- `new Candle(...)` ilman `candle =` -alkua: kynttilä luotiin ja heitettiin pois, eikä kääntäjä valittanut.
+- `new Candle(StartMinute, Open, ...)`: kirjoitin kenttien nimet arvojen tilalle.
+- `candle.low` pienellä kirjaimella.
+- `with { candle.High = ... }`.
+- Luulin, että lapun repiminen ennen tulostusta estäisi tulostuksen. Tarkistus pitää tehdä ennen repimistä.
+
+### Päivän tärkein opetus
+Kääntäjä tarkistaa kieliopin, ei logiikkaa. Käy koodi läpi aikajanalla konkreettisilla kellonajoilla ja kysy jokaisella rivillä, mitä muuttujissa on nyt.

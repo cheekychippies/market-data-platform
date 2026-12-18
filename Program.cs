@@ -14,11 +14,9 @@ var options = new JsonSerializerOptions
 
 var waiterMs = 1000;
 
-DateTimeOffset? candleMin = null;
-decimal open = 0;
-decimal high = 0;
-decimal low = 0;
-decimal close = 0;
+
+Candle? candle = null;
+
 
 while (true)
 {
@@ -26,6 +24,7 @@ while (true)
     {
         using var ws = new ClientWebSocket();
         await ws.ConnectAsync(new Uri("wss://ws-feed.exchange.coinbase.com"), CancellationToken.None);
+        candle = null;
 
         Console.WriteLine("Yhdistetty");
 
@@ -38,6 +37,7 @@ while (true)
         await ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
         var sb = new StringBuilder();
         decimal? previousPrice = null;
+        bool firstCandle = true;
 
         while (ws.State == WebSocketState.Open)
         {
@@ -66,36 +66,31 @@ while (true)
                     ticker.Time.Offset);
 
 
-                    if (candleMin == null)
+                    if (candle == null)
                     {
-                        candleMin = tradeMinute;
-                        open = ticker.Price;
-                        high = ticker.Price;
-                        low = ticker.Price;
-                        close = ticker.Price;
-
+                        candle = new Candle(tradeMinute, ticker.Price, ticker.Price, ticker.Price, ticker.Price);
+                        firstCandle = true;
                     }
-                    else if (tradeMinute > candleMin)
+                    else if (tradeMinute > candle.StartMinute)
                     {
-                        Console.WriteLine($"{candleMin} {open} {high} {low} {close} ");
-                        candleMin = tradeMinute;
-                        open = ticker.Price;
-                        high = ticker.Price;
-                        low = ticker.Price;
-                        close = ticker.Price;
-
+                        if (firstCandle == false)
+                        {
+                            Console.WriteLine($"{candle}");
+                        }
+                        candle = new Candle(tradeMinute, ticker.Price, ticker.Price, ticker.Price, ticker.Price);
+                        firstCandle = false;
                     }
                     else
                     {
-                        if (ticker.Price > high)
+                        if (ticker.Price > candle.High)
                         {
-                            high = ticker.Price;
+                            candle = candle with { High = ticker.Price };
                         };
-                        if (ticker.Price < low)
+                        if (ticker.Price < candle.Low)
                         {
-                            low = ticker.Price;
+                            candle = candle with { Low = ticker.Price };
                         };
-                        close = ticker.Price;
+                        candle = candle with { Close = ticker.Price };
                     }
                     // Console.WriteLine(ticker);
 
@@ -141,3 +136,4 @@ while (true)
 
 
 record Ticker(string Type, string ProductId, decimal Price, long Sequence, string? Message, string? Reason, DateTimeOffset Time);
+record Candle(DateTimeOffset StartMinute, decimal Open, decimal High, decimal Low, decimal Close);
