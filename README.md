@@ -41,4 +41,4 @@ BTC-USD 80703.88 (-0.31)
 
 ## Learning log
 
-This project is also a learning exercise in C#/.NET. Notes on problems encountered and how they were solved are in [LEARNING.md](LEARNING.md).
+This project is also a learning exercise in C#/.NET. Notes on problems encountered and how they were solved are in [LEARNING.md](docs/LEARNING.md).

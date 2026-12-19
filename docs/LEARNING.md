@@ -163,3 +163,26 @@ Koodirivin paikka ratkaisee, **milloin** ja **kenelle** se ajetaan. Kysy aina: m
 
 ### Päivän tärkein opetus
 Kääntäjä tarkistaa kieliopin, ei logiikkaa. Käy koodi läpi aikajanalla konkreettisilla kellonajoilla ja kysy jokaisella rivillä, mitä muuttujissa on nyt.
+
+## 2026-12-19: PostgreSQL Dockerilla ja candles-taulu
+
+### Mitä tehtiin
+- `docker-compose.yml` käynnistää PostgreSQL 18:n. Käyttäjä ja salasana ovat `.env`-tiedostossa, joka ei mene gittiin.
+- `candles`-taulu luotiin käsin SQL:llä, ja säännöt testattiin lisäämällä rivejä.
+
+### Mitä opittiin
+- Juokseva id sopii esimerkiksi tilauksille, koska sama asiakas voi ostaa saman tuotteen kahdesti päivässä.
+- Ilman volumea data katoaa containerin mukana.
+- Hinnoille `numeric` (tarkka) ja ajalle `timestamptz` (yksiselitteinen hetki).
+- `NOT NULL` hylkää vajaan kynttilän, vaikka C#-koodissa olisi bugi.
+- `ON CONFLICT DO NOTHING` ohittaa tuplan. `INSERT 0 0` = ei lisätty, `INSERT 0 1` = yksi rivi lisätty.
+- Kun ohjelma yrittää tallentaa kynttilän, joka on jo taulussa, se ohittaa tuplan, kirjoittaa siitä lokiin ja jatkaa. Jos ohjelma kaatuisi, kaikki seuraavat kynttilät jäisivät tallentamatta, kunnes joku käynnistää sen uudestaan. Uudelleenyritys on turha, koska kynttilä on jo tallessa.
+
+### Virheet, joita tein
+- `image: postgres 18`: välissä pitää olla kaksoispiste.
+- Portista ja volumesta puuttui toinen puoli (`Mac:container`, `volume:kansio`).
+- Unohdin hintasarakkeista `NOT NULL`.
+- Unohdin puolipisteen, jolloin `psql` jäi odottamaan jatkoa (`crypto-#`).
+
+### Päivän tärkein opetus
+Composite key `(product_id, start_minute)` yksilöi kynttilän ja estää tuplat. Pelkkä juokseva id ei estä niitä, koska tupla saisi vain uuden numeron.

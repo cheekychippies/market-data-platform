@@ -1,19 +1,21 @@
 # Seuraava sessio: tästä jatketaan
 
-Päivitetty: 2026-12-18
+Päivitetty: 2026-12-19
 
 ## Missä ollaan
-1 minuutin kynttilä on nyt `Candle`-record:
-- `record Candle(DateTimeOffset StartMinute, decimal Open, decimal High, decimal Low, decimal Close)`.
-- Tila on yhdessä muuttujassa `Candle? candle`. High, Low ja Close päivitetään `with`-kopiolla.
-- Vajaat kynttilät hylätään: yhteyden avautuessa `candle = null`, ja `bool firstCandle` estää ensimmäisen (vajaan) kynttilän tulostuksen.
+- PostgreSQL 18 pyörii Dockerissa (`docker-compose.yml`). Käyttäjä ja salasana ovat `.env`-tiedostossa, tietokannan nimi on `crypto`.
+- `candles`-taulu on luotu käsin: `product_id`, `start_minute`, `open`, `high`, `low`, `close`. Kaikki ovat `NOT NULL`, ja pääavain on `(product_id, start_minute)`.
+- C#-ohjelma ei vielä tallenna mitään tietokantaan.
 
-## Testattu käsin
-- Käynnistys: ensimmäinen vajaa kynttilä ohitetaan, ja ensimmäinen täysi tulostuu minuutin vaihtuessa. ✅
-- Yhteyskatko: katkon aikana kesken jäänyt ja katkon jälkeinen ensimmäinen kynttilä hylätään. ✅
+## Käynnistys
+- `docker compose up -d`
+- `docker compose exec postgres psql -U <käyttäjä> -d crypto`
+
+## Päätetty
+Jos kynttilä on jo taulussa, se ohitetaan (`ON CONFLICT DO NOTHING`), siitä kirjoitetaan lokiin ja ohjelma jatkaa.
 
 ## Seuraavan session tehtävä (~1 h)
-**PostgreSQL pystyyn** (README:n kohta "Store candles in PostgreSQL"):
-- `docker-compose.yml`, joka käynnistää PostgreSQL:n. Ei vielä C#:ia.
-- Luo `candles`-taulu käsin SQL:llä ja lisää yksi rivi käsin.
-- Mieti ensin: mitkä SQL-sarakkeet ja -tyypit vastaavat `Candle`-recordin kenttiä? Mikä sarake estää saman minuutin tallentumisen kahdesti?
+**Kynttilän tallennus C#:sta** (README:n kohta "Store candles in PostgreSQL"):
+- Lisää `ProductId` `Candle`-recordiin.
+- Asenna `Npgsql`-kirjasto ja tallenna valmis kynttilä tauluun.
+- Mieti ensin: missä kohdassa koodia kynttilä on valmis tallennettavaksi? Mistä ohjelma saa salasanan, jos sitä ei kirjoiteta koodiin?
