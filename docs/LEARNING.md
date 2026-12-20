@@ -186,3 +186,28 @@ Kääntäjä tarkistaa kieliopin, ei logiikkaa. Käy koodi läpi aikajanalla kon
 
 ### Päivän tärkein opetus
 Composite key `(product_id, start_minute)` yksilöi kynttilän ja estää tuplat. Pelkkä juokseva id ei estä niitä, koska tupla saisi vain uuden numeron.
+
+## 2026-12-20: Kynttilöiden tallennus C#:sta
+
+### Mitä tehtiin
+- `Candle`-recordiin lisättiin `ProductId`.
+- Ohjelma tallentaa valmiit kynttilät PostgreSQL:ään Npgsql-kirjastolla.
+- Testattiin sammuttamalla tietokanta kesken ajon: yksi kynttilä jäi tallentamatta, ja seuraava tallentui itsestään.
+
+### Mitä opittiin
+- `.env` ei mene GitHubiin, joten jokainen luo omansa. `dotnet run` ei lue sitä, vaan arvot annetaan ympäristömuuttujina.
+- Gitiin päätynyt salasana jää versiohistoriaan, vaikka sen poistaisi. Se pitää vaihtaa.
+- Puuttuva salasana tarkistetaan heti alussa. Muuten virhe näkyisi vasta ensimmäisen kynttilän tallennuksessa.
+- `NpgsqlDataSource.Create` ei vielä yhdistä, vasta `OpenConnectionAsync` yhdistää.
+- Arvot annetaan SQL-lauseelle parametreina (`$1`, `$2`), ei tekstiin liimaamalla (SQL injection).
+- `ExecuteNonQueryAsync` palauttaa lisättyjen rivien määrän: 1 = tallennettu, 0 = oli jo taulussa.
+- `try/catch` on vain tallennuksen ympärillä. Koodin lopussa se katkaisisi myös Coinbase-yhteyden.
+
+### Virheet, joita tein
+- Kirjoitin `ProductId`, vaikka arvo tulee viestistä: `ticker.ProductId`. Vastaus oli samalla rivillä hinnan kohdalla, mutta ajattelin asiaa liian hankalasti.
+- Kirjoitusvirheitä nimissä (`Enviroment`, `Npsql`). Lainausmerkkien sisällä olevaa virhettä (`POSTGRESS_PASSWORD`) kääntäjä ei huomaa.
+- Välilyönti `=`-merkin jälkeen `.env`-tiedostossa.
+- Oletin, että `dotnet run` lukee `.env`-tiedoston.
+
+### Päivän tärkein opetus
+Kysy jokaisesta arvosta, mistä se tulee. Katso ensin, mistä saman rivin muut arvot tulevat.

@@ -2,8 +2,22 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Npgsql;
 
+var dbUser = Environment.GetEnvironmentVariable("POSTGRES_USER");
+var dbPassword = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD");
 
+if (string.IsNullOrEmpty(dbUser) || string.IsNullOrEmpty(dbPassword))
+{
+    Console.WriteLine("Käyttäjänimi tai salasana puuttuu");
+    return;
+}
+
+var connectionString = $"Host=localhost;Port=5432;Database=crypto;Username={dbUser};password={dbPassword}";
+
+await using var dataSource = NpgsqlDataSource.Create(connectionString);
+await using var testConnection = await dataSource.OpenConnectionAsync();
+Console.WriteLine("Tietokantayhteys toimii");
 
 var buffer = new byte[4096];
 var options = new JsonSerializerOptions
@@ -68,7 +82,7 @@ while (true)
 
                     if (candle == null)
                     {
-                        candle = new Candle(tradeMinute, ticker.Price, ticker.Price, ticker.Price, ticker.Price);
+                        candle = new Candle(ticker.ProductId, tradeMinute, ticker.Price, ticker.Price, ticker.Price, ticker.Price);
                         firstCandle = true;
                     }
                     else if (tradeMinute > candle.StartMinute)
@@ -76,8 +90,33 @@ while (true)
                         if (firstCandle == false)
                         {
                             Console.WriteLine($"{candle}");
+                            try
+                            {
+                                await using var cmd = dataSource.CreateCommand(
+                                    "INSERT INTO candles (product_id, start_minute, open, high, low, close) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING");
+                                cmd.Parameters.AddWithValue(candle.ProductId);
+                                cmd.Parameters.AddWithValue(candle.StartMinute);
+                                cmd.Parameters.AddWithValue(candle.Open);
+                                cmd.Parameters.AddWithValue(candle.High);
+                                cmd.Parameters.AddWithValue(candle.Low);
+                                cmd.Parameters.AddWithValue(candle.Close);
+                                var rows = await cmd.ExecuteNonQueryAsync();
+
+                                if (rows == 1)
+                                {
+                                    Console.WriteLine("Kynttilä tallennettu");
+                                }
+                                else
+                                {
+                                    Console.WriteLine("Kynttilä löytyy jo taulusta");
+                                }
+                            }
+                            catch (NpgsqlException ex)
+                            {
+                                Console.WriteLine($"{candle.StartMinute} Tallennus epäonnistui {ex.Message}");
+                            }
                         }
-                        candle = new Candle(tradeMinute, ticker.Price, ticker.Price, ticker.Price, ticker.Price);
+                        candle = new Candle(ticker.ProductId, tradeMinute, ticker.Price, ticker.Price, ticker.Price, ticker.Price);
                         firstCandle = false;
                     }
                     else
@@ -98,7 +137,7 @@ while (true)
                     if (previousPrice != null)
                     {
                         var erotus = ticker.Price - previousPrice;
-                        Console.WriteLine($"{ticker.ProductId} {ticker.Price}({erotus:+0.00;-0.00})");
+                        //  Console.WriteLine($"{ticker.ProductId} {ticker.Price}({erotus:+0.00;-0.00})");
                     }
                     previousPrice = ticker.Price;
                     waiterMs = 1000;
@@ -136,4 +175,4 @@ while (true)
 
 
 record Ticker(string Type, string ProductId, decimal Price, long Sequence, string? Message, string? Reason, DateTimeOffset Time);
-record Candle(DateTimeOffset StartMinute, decimal Open, decimal High, decimal Low, decimal Close);
+record Candle(string ProductId, DateTimeOffset StartMinute, decimal Open, decimal High, decimal Low, decimal Close);
