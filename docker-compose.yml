@@ -9,6 +9,6 @@ services:
       - "5432:5432"
     volumes:
       - tallennukset:/var/lib/postgresql
-
+      - ./db:/docker-entrypoint-initdb.d
 volumes:
   tallennukset:

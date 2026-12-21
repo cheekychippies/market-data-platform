@@ -211,3 +211,28 @@ Composite key `(product_id, start_minute)` yksilöi kynttilän ja estää tuplat
 
 ### Päivän tärkein opetus
 Kysy jokaisesta arvosta, mistä se tulee. Katso ensin, mistä saman rivin muut arvot tulevat.
+
+## 2026-12-21: Taulun luonti automaattisesti
+
+### Mitä tehtiin
+- `CREATE TABLE candles` siirrettiin tiedostoon `db/01-create-candles.sql`.
+- `docker-compose.yml` näyttää `db`-kansion containerille kansiossa `/docker-entrypoint-initdb.d`, joten Postgres luo taulun ensimmäisellä käynnistyksellä.
+- Testattiin omalla projektinimellä `-p crypto-test`, jolloin oikea volume pysyi koskemattomana.
+- README:n esittely ja käynnistysohje päivitettiin.
+
+### Mitä opittiin
+- `initdb.d`-kansion tiedostot ajetaan vain, kun volume on tyhjä. Jos tietokanta on jo olemassa, kansio ohitetaan ilman varoitusta.
+- Tiedostot ajetaan aakkosjärjestyksessä. Numeroalku (`01-`, `02-`) määrää järjestyksen, ja etunolla tarvitaan, koska `10` tulee aakkosissa ennen `2`:ta.
+- `./db:...` on bind mount (Macin oikea kansio). `tallennukset:...` on named volume, jota Docker hallitsee itse.
+- `-p` antaa projektille nimen, josta tulee containerin ja volumen nimen alku. Ilman sitä nimi tulee kansion nimestä.
+- `down -v` poistaa volumen. Se on turvallinen vain, kun `-p` osoittaa testiprojektiin.
+- Toinen service compose-tiedostossa pelkkää testiä varten on huono idea, koska tiedosto muuttuu ja sen siivoaminen voi rikkoa oikean servicen.
+- `-d` (compose) = taustalle. `grep` = näytä vain rivit, joissa on tietty sana. `|` = putki. `psql -c` = aja yksi komento.
+- `grep` voi piilottaa olennaisen rivin: `CREATE TABLE` ei näkynyt, koska rivillä ei ollut sanaa `initdb`.
+
+### Virheet, joita tein
+- Taulun nimi `candle`, vaikka koodi kirjoittaa tauluun `candles`.
+- Kopioin vanhan `CREATE TABLE`:n tarkistamatta sitä loppuun, ja hintasarakkeista puuttui `NOT NULL`. Sama virhe sattui 19.12.
+
+### Päivän tärkein opetus
+Vertaa kopioitua koodia rivi riviltä alkuperäiseen. Toimiva tietokanta on paras lähde: `\d candles` näyttää, mitä siellä oikeasti on.
