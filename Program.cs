@@ -15,9 +15,12 @@ if (string.IsNullOrEmpty(dbUser) || string.IsNullOrEmpty(dbPassword))
 
 var connectionString = $"Host=localhost;Port=5432;Database=crypto;Username={dbUser};password={dbPassword}";
 
+
 await using var dataSource = NpgsqlDataSource.Create(connectionString);
-await using var testConnection = await dataSource.OpenConnectionAsync();
-Console.WriteLine("Tietokantayhteys toimii");
+{
+    await using var testConnection = await dataSource.OpenConnectionAsync();
+    Console.WriteLine("Tietokantayhteys toimii");
+}
 
 var buffer = new byte[4096];
 var options = new JsonSerializerOptions
