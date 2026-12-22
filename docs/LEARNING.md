@@ -236,3 +236,26 @@ Kysy jokaisesta arvosta, mistä se tulee. Katso ensin, mistä saman rivin muut a
 
 ### Päivän tärkein opetus
 Vertaa kopioitua koodia rivi riviltä alkuperäiseen. Toimiva tietokanta on paras lähde: `\d candles` näyttää, mitä siellä oikeasti on.
+
+## 2026-12-22: REST API ja kerääjän siirto omaan kansioon
+
+### Mitä tehtiin
+- `testConnection` vapautuu heti testin jälkeen.
+- Kerääjä siirrettiin `Collector`-kansioon, ja sen rinnalle tehtiin `Api` (ASP.NET Core).
+- `/candles` palauttaa kynttilät tuotteen ja aikavälin mukaan.
+
+### Mitä opittiin
+- `testConnection` piti yhteyttä turhaan "panttina". Yhteys vapautuu, kun lohkosta `{ }` poistutaan.
+- `dataSource` on hylly, joka luodaan kerran. Palautettu yhteys kelpaa seuraavalle.
+- Kerääjä ja API ovat eri ohjelmia. Muuten API:n sammuttaminen sammuttaisi myös kerääjän.
+- 404 = tuotetta ei ole, 400 = pyyntö on virheellinen, 200 ja `[]` = kysymys oli oikein, mutta dataa ei ole.
+- Aikavälin loppuun `<`, jotta peräkkäiset haut eivät palauta samaa kynttilää kahdesti.
+- `address already in use` = vanha ohjelma on vielä käynnissä.
+
+### Virheet, joita tein
+- Luulin, että `GetDecimal(2)` tarkoittaa kahta desimaalia. Se on sarakkeen paikka, joten kaikki neljä hintaa olivat `open`.
+- Käytin SQL:ssä C#:n nimiä (`StartMinute`, oikein `start_minute`).
+- Jätin `INSERT`-lauseen osia `SELECT`-kyselyyn.
+
+### Päivän tärkein opetus
+Vaikka data näyttää oikealta, vertaa yhtä riviä alkuperäiseen lähteeseen.
