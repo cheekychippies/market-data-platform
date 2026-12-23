@@ -259,3 +259,27 @@ Vertaa kopioitua koodia rivi riviltä alkuperäiseen. Toimiva tietokanta on para
 
 ### Päivän tärkein opetus
 Vaikka data näyttää oikealta, vertaa yhtä riviä alkuperäiseen lähteeseen.
+
+## 2026-12-23: React-dashboardin aloitus
+
+### Mitä tehtiin
+- Luotiin `dashboard` (Vite, React, TypeScript).
+- API:in lisättiin CORS-lupa osoitteelle `http://localhost:5173`.
+- Dashboard hakee kynttilät API:sta ja näyttää ne taulukkona.
+
+### Mitä opittiin
+- Selain estää sivua lukemasta vastausta, joka tulee eri originista. Lupa annetaan API:ssa, koska muuten kuka tahansa voisi antaa sen itselleen.
+- `builder.Build()` laittaa paketin kasaan ja sulkee sen. `AddCors` pitää tehdä ennen sitä.
+- Vite on tulkki: se kääntää TypeScriptin ja JSX:n selaimelle. Valmis projekti on jo käännetty, joten Viteä ei enää tarvita.
+- Ilman `useEffect`iä haku jäisi ikuiseen silmukkaan: haku muuttaa muistin, ja muistin muutos käynnistää haun.
+- `key`-arvon pitää yksilöidä rivi. Tuote ja minuutti yhdessä riittävät, kuten tietokannan primary keyssä.
+- Vianetsintä kannattaa aloittaa ketjun puolivälistä: onko tietokannassa dataa? Jos on, tutki API:a. Jos ei, tutki Collectoria ja Coinbasea.
+
+### Virheet, joita tein
+- `AddCors` oli `Build()`-rivin väärällä puolella.
+- `setCandles(data)` oli nuolifunktion ulkopuolella, jossa `data`a ei ole.
+- `key` oli ensin pelkkä `productId`, joka on kaikilla riveillä sama.
+- Käytin `key`-arvossa tavallisia lainausmerkkejä gravis-merkkien sijaan, joten `${ }` jäi pelkäksi tekstiksi.
+
+### Päivän tärkein opetus
+Kääntäjä ja linter tarkistavat kieliopin, eivät sitä, tekeekö ohjelma oikean asian. Katso myös selaimen Console.
