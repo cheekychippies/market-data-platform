@@ -4,11 +4,31 @@ type Candle = { productId: string, startMinute: string, open: number, high: numb
 function App() {
   const [candles, setCandles] = useState<Candle[]>([]);
 
+
   useEffect(() => {
-    fetch("http://localhost:5252/candles?productId=BTC-USD&startTime=2026-12-21T21:58:00Z&endTime=2026-12-21T22:13:00Z")
-      .then(vastaus => vastaus.json())
-      .then(data => setCandles(data))
+
+    function getCandles() {
+      const currentTime = new Date();
+      const hour = 3600000;
+      const startTime = new Date(currentTime.getTime() - hour);
+      fetch(`http://localhost:5252/candles?productId=BTC-USD&startTime=${startTime.toISOString()}&endTime=${currentTime.toISOString()}`)
+        .then(vastaus => vastaus.json())
+        .then(data => setCandles(data))
+    }
+    getCandles();
+    const timer = setInterval(getCandles, 5000);
+
+    return () => {
+      clearInterval(timer);
+    }
+
+
+
+
+
   }, []);
+
+
 
   return (
 
@@ -25,11 +45,11 @@ function App() {
       <tbody>
         {candles.map(candle => (
           <tr key={`${candle.productId}-${candle.startMinute}`}>
-            <td>{candle.startMinute}</td>
-            <td>{candle.open}</td>
-            <td>{candle.high}</td>
-            <td>{candle.low}</td>
-            <td>{candle.close}</td>
+            <td>{new Date(candle.startMinute).toLocaleString("fi-FI")}</td>
+            <td>{candle.open.toFixed(2)}</td>
+            <td>{candle.high.toFixed(2)}</td>
+            <td>{candle.low.toFixed(2)}</td>
+            <td>{candle.close.toFixed(2)}</td>
           </tr>
         ))}
       </tbody>

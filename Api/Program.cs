@@ -48,7 +48,7 @@ app.MapGet("/candles", async (string productId, DateTimeOffset startTime, DateTi
          WHERE product_id = $1 AND start_minute >= $2 AND start_minute < $3
 
 
-         ORDER BY start_minute ASC
+         ORDER BY start_minute DESC
 
 
          """);
