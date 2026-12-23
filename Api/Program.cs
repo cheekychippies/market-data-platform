@@ -13,7 +13,18 @@ var connectionString = $"Host=localhost;Port=5432;Database=crypto;Username={dbUs
 await using var dataSource = NpgsqlDataSource.Create(connectionString);
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.WithOrigins("http://localhost:5173");
+    });
+});
+
 var app = builder.Build();
+
+app.UseCors();
 
 var productIds = new List<string> { "BTC-USD" };
 
@@ -59,5 +70,4 @@ app.MapGet("/candles", async (string productId, DateTimeOffset startTime, DateTi
 
 
 app.Run();
-
 record Candle(string ProductId, DateTimeOffset StartMinute, decimal Open, decimal High, decimal Low, decimal Close);
